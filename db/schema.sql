@@ -18,8 +18,26 @@ CREATE TABLE IF NOT EXISTS leads (
 
 CREATE INDEX IF NOT EXISTS leads_stage_idx ON leads (stage);
 
--- RLS: 새 테이블은 RLS를 켜고 crm_app 정책을 붙여요.
+-- ===== 새 테이블은 아래 3단계를 똑같이 해요 (RLS · crm_app 전용 정책/GRANT · anon/authenticated 차단) =====
+-- 모두 다시 실행해도 안전해요. Supabase에는 anon/authenticated 역할이 있고, 로컬에는 없어요.
+
+-- 1) RLS 켜기
 ALTER TABLE leads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE leads FORCE ROW LEVEL SECURITY;
+
+-- 2) crm_app 전용 정책 + 필요한 권한만 GRANT
 DROP POLICY IF EXISTS crm_app_all ON leads;
 CREATE POLICY crm_app_all ON leads FOR ALL TO crm_app USING (true) WITH CHECK (true);
+GRANT SELECT, INSERT, UPDATE, DELETE ON leads TO crm_app;
+
+-- 3) 그 밖의 역할은 접근 차단 (Supabase의 공개 API로 읽거나 쓰지 못하게)
+REVOKE ALL ON leads FROM PUBLIC;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON leads FROM anon;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    REVOKE ALL ON leads FROM authenticated;
+  END IF;
+END $$;

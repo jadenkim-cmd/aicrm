@@ -23,6 +23,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 export default function PipelineBoard() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [loadError, setLoadError] = useState(''); // 서버가 준 오류 문구
   const [q, setQ] = useState('');
   const [owner, setOwner] = useState('');
   const [dialog, setDialog] = useState<{ lead: Lead | null; stage: StageId } | null>(null);
@@ -43,7 +44,7 @@ export default function PipelineBoard() {
   useEffect(() => {
     api<Lead[]>('/api/leads')
       .then((l) => { setLeads(l); setTodayStr(today()); setStatus('ready'); })
-      .catch(() => setStatus('error'));
+      .catch((e) => { setLoadError(e instanceof Error ? e.message : ''); setStatus('error'); });
   }, []);
 
   const owners = useMemo(() => [...new Set(leads.map((l) => l.owner).filter(Boolean))].sort(), [leads]);
@@ -191,7 +192,10 @@ export default function PipelineBoard() {
       {status === 'loading' && <p className="status-msg">불러오는 중이에요…</p>}
       {status === 'error' && (
         <p className="status-msg error" role="alert">
-          리드를 불러오지 못했어요. DB 연결(web/.env.local의 DATABASE_URL)과 <code>npm run db:init</code>을 확인해 주세요.
+          리드를 불러오지 못했어요. {loadError}
+          {process.env.NODE_ENV === 'development' && (
+            <> 로컬에서는 web/.env.local의 DATABASE_URL과 <code>npm run db:init</code>을 확인해 주세요.</>
+          )}
         </p>
       )}
 

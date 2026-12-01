@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3100",
     "lint": "eslint",
-    "db:init": "node scripts/db-init.mjs"
+    "db:init": "node scripts/db-init.mjs",
+    "prod:connect": "node scripts/prod-connect.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
