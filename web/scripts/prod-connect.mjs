@@ -44,7 +44,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'crm-'));
 const sqlFile = join(tmp, 'pw.sql');
 try {
   writeFileSync(sqlFile, `ALTER ROLE crm_app WITH PASSWORD '${password}';\n`, { mode: 0o600 });
-  const r = run('npx', ['supabase', 'db', 'query', `--remote=${ref}`, '--file', `"${sqlFile}"`]);
+  const r = run('npx', ['supabase', 'db', 'query', `--remote=${ref}`, '--file', `"${sqlFile}"`, '--yes']);
   if (r.status !== 0) fail('Supabase에서 비밀번호를 바꾸지 못했어요. `npx supabase login` 상태와 db/supabase-setup.sql(crm_app 역할) 적용 여부를 확인해 주세요. (자세한 내용은 출력하지 않아요)');
 } finally {
   rmSync(tmp, { recursive: true, force: true });
